@@ -1,0 +1,1388 @@
+<!-- ... existing code ... -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Registro Biométrico & Carta Nocturna</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* Configuración base y prevención de selección en móviles al mantener presionado */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090210;
+      color: #fdf2f8;
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+      margin: 0;
+      padding: 0;
+    }
+
+    .font-tech {
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    .font-letter {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    /* Permitir seleccionar texto dentro de la carta */
+    .selectable-text, .selectable-text * {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    /* Fondo Fase 1 (Rosa Neón & Morado Profundo) */
+    .ambient-bg-phase1 {
+      background: radial-gradient(circle at 20% 20%, rgba(157, 78, 221, 0.24) 0%, transparent 45%),
+                  radial-gradient(circle at 80% 80%, rgba(255, 42, 133, 0.24) 0%, transparent 45%),
+                  radial-gradient(circle at 50% 50%, #1a092b 0%, #090210 100%);
+      transition: opacity 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Fondo Fase 2 (Cielo Nocturno Azul Profundo, Cian Eléctrico y Azul Noche) */
+    .ambient-bg-phase2 {
+      background: radial-gradient(circle at 75% 18%, rgba(56, 189, 248, 0.14) 0%, transparent 45%),
+                  radial-gradient(circle at 25% 82%, rgba(30, 64, 175, 0.28) 0%, transparent 55%),
+                  radial-gradient(ellipse at 50% 0%, #0f172a 0%, #060d1f 55%, #020617 100%);
+      transition: opacity 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Cuadrícula sutil futurista (Fase 1) */
+    .cyber-grid {
+      background-size: 36px 36px;
+      background-image: 
+        linear-gradient(to right, rgba(199, 125, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 42, 133, 0.05) 1px, transparent 1px);
+    }
+
+    /* Estilos del Sensor Biométrico */
+    .sensor-glow {
+      box-shadow: 0 0 25px rgba(255, 42, 133, 0.25),
+                  inset 0 0 25px rgba(157, 78, 221, 0.25);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+    }
+
+    .sensor-active {
+      transform: scale(0.95);
+      box-shadow: 0 0 45px rgba(255, 42, 133, 0.65),
+                  0 0 85px rgba(157, 78, 221, 0.45),
+                  inset 0 0 35px rgba(255, 102, 178, 0.45);
+    }
+
+    .sensor-success {
+      box-shadow: 0 0 60px rgba(255, 42, 133, 0.9),
+                  0 0 110px rgba(199, 125, 255, 0.7),
+                  inset 0 0 45px rgba(255, 255, 255, 0.5);
+    }
+
+    /* Haz láser de escaneo */
+    @keyframes laserSweep {
+      0% {
+        top: 12%;
+        opacity: 0;
+      }
+      15% {
+        opacity: 1;
+      }
+      50% {
+        top: 86%;
+        opacity: 1;
+      }
+      85% {
+        opacity: 1;
+      }
+      100% {
+        top: 12%;
+        opacity: 0;
+      }
+    }
+
+    .laser-line {
+      position: absolute;
+      left: 12%;
+      right: 12%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #ff2a85, #ffffff, #c77dff, transparent);
+      box-shadow: 0 0 14px #ff2a85, 0 0 26px #c77dff;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .scanning-anim .laser-line {
+      animation: laserSweep 1.3s ease-in-out infinite;
+    }
+
+    /* Ondas expansivas al presionar */
+    @keyframes ripplePulse {
+      0% {
+        transform: scale(0.95);
+        opacity: 0.75;
+      }
+      100% {
+        transform: scale(1.42);
+        opacity: 0;
+      }
+    }
+
+    .ripple-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 2px solid rgba(255, 42, 133, 0.6);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .scanning-anim .ripple-ring-1 {
+      animation: ripplePulse 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    .scanning-anim .ripple-ring-2 {
+      animation: ripplePulse 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite 0.8s;
+      border-color: rgba(199, 125, 255, 0.6);
+    }
+
+    /* Trazos de la huella dactilar */
+    .fp-path {
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      transition: stroke 0.3s ease, filter 0.3s ease;
+    }
+
+    /* Animación orbital de pantalla de carga */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    .animate-spin-slow {
+      animation: spinSlow 4s linear infinite;
+    }
+
+    .animate-spin-reverse {
+      animation: spinReverse 6s linear infinite;
+    }
+
+    /* =========================================================
+       ESTILOS FASE 2: SOBRE 3D Y CARTA DE CRISTAL AZUL NOCHE
+    ========================================================== */
+    .envelope-perspective {
+      perspective: 1200px;
+    }
+
+    .envelope-card {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.92), rgba(10, 25, 47, 0.96));
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      box-shadow: 0 20px 50px rgba(2, 6, 23, 0.85),
+                  0 0 35px rgba(59, 130, 246, 0.22),
+                  inset 0 0 25px rgba(56, 189, 248, 0.08);
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
+    }
+
+    .envelope-card:hover {
+      transform: translateY(-4px) scale(1.015);
+      box-shadow: 0 25px 60px rgba(2, 6, 23, 0.9),
+                  0 0 45px rgba(56, 189, 248, 0.38),
+                  inset 0 0 30px rgba(56, 189, 248, 0.15);
+    }
+
+    /* Solapa triangular superior en 3D */
+    .envelope-flap {
+      transform-origin: top center;
+      transition: transform 0.85s cubic-bezier(0.4, 0, 0.2, 1);
+      backface-visibility: visible;
+    }
+
+    .envelope-opened .envelope-flap {
+      transform: rotateX(180deg);
+    }
+
+    /* Pulso del sello luminoso */
+    @keyframes sealGlow {
+      0%, 100% {
+        box-shadow: 0 0 18px rgba(56, 189, 248, 0.65), 0 0 36px rgba(59, 130, 246, 0.45);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 28px rgba(56, 189, 248, 0.95), 0 0 52px rgba(96, 165, 250, 0.7);
+        transform: scale(1.06);
+      }
+    }
+
+    .wax-seal-pulse {
+      animation: sealGlow 2.8s ease-in-out infinite;
+    }
+
+    /* Hoja de la carta (Glassmorphism Azul Marino Intenso) */
+    .letter-glass {
+      background: linear-gradient(165deg, rgba(10, 20, 42, 0.82) 0%, rgba(6, 13, 31, 0.90) 100%);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.85),
+                  0 0 50px rgba(37, 99, 235, 0.22),
+                  inset 0 1px 0 rgba(186, 230, 253, 0.25);
+    }
+
+    /* Scrollbar refinado para el texto de la carta */
+    .letter-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .letter-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 999px;
+    }
+    .letter-scroll::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+    }
+    .letter-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.6);
+    }
+
+    /* Estilo especial para la letra mayúscula inicial de cada párrafo (Acróstico visual) */
+    .initial-letter {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 700;
+      font-size: 1.85rem;
+      line-height: 1;
+      color: #38bdf8;
+      text-shadow: 0 0 14px rgba(56, 189, 248, 0.75), 0 0 28px rgba(59, 130, 246, 0.45);
+      display: inline-block;
+      margin-right: 1px;
+    }
+
+    @media (min-width: 640px) {
+      .initial-letter {
+        font-size: 2.15rem;
+      }
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center relative">
+
+  <!-- Capas de fondo para transición cinematográfica entre Fase 1 y Fase 2 -->
+  <div id="bgPhase1" class="fixed inset-0 ambient-bg-phase1 cyber-grid z-0 opacity-100 pointer-events-none"></div>
+  <div id="bgPhase2" class="fixed inset-0 ambient-bg-phase2 z-0 opacity-0 pointer-events-none"></div>
+
+  <!-- Canvas de partículas (Fase 1: neón rosa/morado | Fase 2: cielo nocturno estrellado + estrellas fugaces) -->
+  <canvas id="particleCanvas" class="fixed inset-0 pointer-events-none z-0"></canvas>
+
+  <!-- Botón discreto para activar/silenciar audio sintetizado -->
+  <button id="soundToggle" aria-label="Alternar sonido"
+    class="fixed top-4 right-4 z-50 p-3 rounded-full bg-[#1a092b]/80 border border-pink-500/30 text-pink-300 hover:text-white transition-all duration-700 shadow-lg backdrop-blur-md cursor-pointer">
+    <svg id="iconSoundOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+    </svg>
+    <svg id="iconSoundOff" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+    </svg>
+  </button>
+
+  <!-- =========================================================
+       FASE 1A: PANTALLA DE REGISTRO BIOMÉTRICO (ROSA / MORADO)
+  ========================================================== -->
+  <main id="scannerScreen" class="relative z-10 w-full max-w-md px-6 py-8 flex flex-col items-center justify-between min-h-[88dvh] sm:min-h-[620px] transition-all duration-700">
+    
+    <!-- Encabezado superior -->
+    <header class="text-center space-y-2 mt-2">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#240b3b]/80 border border-[#ff2a85]/35 shadow-[0_0_15px_rgba(255,42,133,0.2)]">
+        <span class="w-2 h-2 rounded-full bg-[#ff2a85] animate-ping"></span>
+        <span class="text-[11px] font-tech tracking-widest text-pink-200 uppercase">Seguridad Biométrica</span>
+      </div>
+      <h1 class="font-tech text-2xl sm:text-3xl font-bold tracking-wider bg-gradient-to-r from-[#ff66b2] via-[#ff2a85] to-[#c77dff] bg-clip-text text-transparent">
+        ACCESO DE IDENTIDAD
+      </h1>
+      <p class="text-xs sm:text-sm text-purple-200/75 max-w-xs mx-auto leading-relaxed">
+        Mantén presionado o haz clic en el sensor para verificar tu huella digital
+      </p>
+    </header>
+
+    <!-- Núcleo interactivo del sensor de huella -->
+    <div class="relative flex flex-col items-center justify-center my-6">
+      
+      <!-- Contenedor táctil / clic -->
+      <div id="fingerprintPad" role="button" tabindex="0" aria-label="Sensor de huella digital"
+        class="relative w-52 h-52 sm:w-60 sm:h-60 rounded-full bg-gradient-to-b from-[#240b3b]/90 to-[#11041d]/95 border border-[#c77dff]/30 flex items-center justify-center cursor-pointer sensor-glow">
+        
+        <!-- Ondas expansivas -->
+        <div class="ripple-ring ripple-ring-1"></div>
+        <div class="ripple-ring ripple-ring-2"></div>
+
+        <!-- Anillo de progreso circular SVG -->
+        <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 220 220">
+          <defs>
+            <linearGradient id="neonRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ff2a85" />
+              <stop offset="50%" stop-color="#ff66b2" />
+              <stop offset="100%" stop-color="#9d4edd" />
+            </linearGradient>
+          </defs>
+          <!-- Pista de fondo -->
+          <circle cx="110" cy="110" r="98" stroke="rgba(199, 125, 255, 0.14)" stroke-width="5" fill="none" />
+          <!-- Progreso iluminado -->
+          <circle id="progressRing" cx="110" cy="110" r="98"
+            stroke="url(#neonRingGrad)"
+            stroke-width="6"
+            stroke-linecap="round"
+            fill="none"
+            stroke-dasharray="615.75"
+            stroke-dashoffset="615.75"
+            style="filter: drop-shadow(0 0 8px rgba(255, 42, 133, 0.8));" />
+        </svg>
+
+        <!-- Huella dactilar vectorial SVG (capa base tenue + capa neón progresiva) -->
+        <div class="relative w-28 h-32 sm:w-32 sm:h-36 flex items-center justify-center pointer-events-none">
+          <svg id="fingerprintSvg" class="w-full h-full overflow-visible" viewBox="0 0 100 120">
+            <defs>
+              <linearGradient id="fpActiveGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#9d4edd" />
+                <stop offset="50%" stop-color="#ff2a85" />
+                <stop offset="100%" stop-color="#ff85c0" />
+              </linearGradient>
+            </defs>
+
+            <!-- Surcos base (apagados) -->
+            <g stroke="rgba(233, 213, 255, 0.2)" stroke-width="3.2" fill="none" stroke-linecap="round">
+              <path d="M 50 14 C 30 14, 16 28, 16 48" />
+              <path d="M 50 14 C 70 14, 84 28, 84 48 C 84 62, 81 75, 76 86" />
+              <path d="M 50 23 C 34 23, 23 34, 23 50 C 23 66, 20 80, 15 92" />
+              <path d="M 50 23 C 66 23, 77 34, 77 50 C 77 67, 73 83, 66 96" />
+              <path d="M 50 32 C 39 32, 31 40, 31 52 C 31 69, 27 86, 21 101" />
+              <path d="M 50 32 C 61 32, 69 40, 69 52 C 69 70, 64 88, 56 104" />
+              <path d="M 50 41 C 43 41, 39 46, 39 54 C 39 72, 35 90, 29 107" />
+              <path d="M 50 41 C 57 41, 61 46, 61 54 C 61 73, 56 91, 47 109" />
+              <path d="M 50 50 C 47 50, 46 53, 46 58 C 46 75, 43 93, 37 110" />
+              <path d="M 50 50 C 53 50, 54 53, 54 58 C 54 75, 50 93, 44 111" />
+              <path d="M 16 58 C 16 69, 13 78, 10 85" />
+            </g>
+
+            <!-- Surcos activos (se iluminan con el escaneo) -->
+            <g id="activeFpPaths" stroke="url(#fpActiveGrad)" stroke-width="3.4" style="filter: drop-shadow(0 0 6px rgba(255, 42, 133, 0.85));">
+              <path class="fp-path" d="M 50 14 C 30 14, 16 28, 16 48" />
+              <path class="fp-path" d="M 50 14 C 70 14, 84 28, 84 48 C 84 62, 81 75, 76 86" />
+              <path class="fp-path" d="M 50 23 C 34 23, 23 34, 23 50 C 23 66, 20 80, 15 92" />
+              <path class="fp-path" d="M 50 23 C 66 23, 77 34, 77 50 C 77 67, 73 83, 66 96" />
+              <path class="fp-path" d="M 50 32 C 39 32, 31 40, 31 52 C 31 69, 27 86, 21 101" />
+              <path class="fp-path" d="M 50 32 C 61 32, 69 40, 69 52 C 69 70, 64 88, 56 104" />
+              <path class="fp-path" d="M 50 41 C 43 41, 39 46, 39 54 C 39 72, 35 90, 29 107" />
+              <path class="fp-path" d="M 50 41 C 57 41, 61 46, 61 54 C 61 73, 56 91, 47 109" />
+              <path class="fp-path" d="M 50 50 C 47 50, 46 53, 46 58 C 46 75, 43 93, 37 110" />
+              <path class="fp-path" d="M 50 50 C 53 50, 54 53, 54 58 C 54 75, 50 93, 44 111" />
+              <path class="fp-path" d="M 16 58 C 16 69, 13 78, 10 85" />
+            </g>
+          </svg>
+        </div>
+
+        <!-- Haz láser que recorre el sensor -->
+        <div class="laser-line"></div>
+      </div>
+
+      <!-- Indicador porcentual debajo del sensor -->
+      <div class="mt-6 text-center space-y-1">
+        <div id="scanPercent" class="font-tech text-3xl sm:text-4xl font-black tracking-wider text-white drop-shadow-[0_0_12px_rgba(255,42,133,0.7)]">
+          0%
+        </div>
+        <p id="statusText" class="text-sm sm:text-base font-medium text-pink-200 transition-colors duration-300">
+          Coloca tu dedo o haz clic para escanear...
+        </p>
+      </div>
+    </div>
+
+    <!-- Pie informativo -->
+    <footer class="w-full text-center pb-2">
+      <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#1a092b]/70 border border-purple-500/20 text-xs text-purple-300/75">
+        <svg class="w-4 h-4 text-[#ff2a85] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" />
+        </svg>
+        <span>Compatible con pantalla táctil y clic de ratón</span>
+      </div>
+    </footer>
+  </main>
+
+  <!-- =========================================================
+       FASE 1B: PANTALLA DE CARGA DEL SISTEMA (ROSA / MORADO)
+  ========================================================== -->
+  <section id="loadingScreen" class="fixed inset-0 z-20 hidden opacity-0 flex-col items-center justify-center px-6 transition-all duration-700">
+    <div class="w-full max-w-md p-7 sm:p-8 rounded-3xl bg-[#160726]/85 border border-[#ff2a85]/35 backdrop-blur-xl shadow-[0_0_60px_rgba(157,78,221,0.35)] flex flex-col items-center text-center space-y-6">
+      
+      <!-- Núcleo orbital animado -->
+      <div class="relative w-28 h-28 flex items-center justify-center">
+        <div class="absolute inset-0 rounded-full border-2 border-dashed border-[#ff2a85]/60 animate-spin-slow"></div>
+        <div class="absolute inset-2.5 rounded-full border-2 border-t-[#c77dff] border-r-transparent border-b-[#ff66b2] border-l-transparent animate-spin-reverse"></div>
+        <div class="w-16 h-16 rounded-full bg-gradient-to-tr from-[#9d4edd] to-[#ff2a85] flex items-center justify-center shadow-[0_0_25px_rgba(255,42,133,0.8)]">
+          <!-- Icono de carga -->
+          <svg id="loadingSpinnerIcon" class="w-8 h-8 text-white animate-pulse" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <!-- Check de completado -->
+          <svg id="loadingCompleteIcon" class="w-9 h-9 text-white hidden scale-0 transition-transform duration-500" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Textos dinámicos de carga -->
+      <div class="space-y-1.5">
+        <h2 id="loadTitle" class="font-tech text-xl sm:text-2xl font-bold tracking-wider text-white">
+          INICIANDO SISTEMA
+        </h2>
+        <p id="loadSubtitle" class="text-xs sm:text-sm text-pink-200/80">
+          Desencriptando credenciales biométricas...
+        </p>
+      </div>
+
+      <!-- Barra de progreso horizontal neón -->
+      <div class="w-full space-y-2">
+        <div class="flex justify-between text-xs font-tech text-purple-200">
+          <span id="loadPhaseLabel">CARGANDO MÓDULOS</span>
+          <span id="loadPercentText" class="text-[#ff66b2] font-bold">0%</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-[#090210] border border-purple-500/30 overflow-hidden p-0.5">
+          <div id="loadProgressBar" class="h-full w-0 rounded-full bg-gradient-to-r from-[#9d4edd] via-[#ff2a85] to-[#ff85c0] shadow-[0_0_12px_#ff2a85] transition-all duration-150"></div>
+        </div>
+      </div>
+
+      <!-- Tarjeta final de Acceso Concedido (Breve transición antes del cielo nocturno) -->
+      <div id="accessGrantedBox" class="hidden w-full pt-2 space-y-2 opacity-0 transition-opacity duration-500">
+        <div class="p-3.5 rounded-2xl bg-gradient-to-r from-[#ff2a85]/20 to-[#9d4edd]/20 border border-pink-400/40">
+          <p class="font-tech text-sm sm:text-base font-bold text-white tracking-wide">
+            IDENTIDAD VERIFICADA
+          </p>
+          <p class="text-xs text-pink-200/85 mt-1">
+            Desplegando mensaje cifrado bajo las estrellas...
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================
+       FASE 2: CIELO NOCTURNO Y CARTA INTERACTIVA (PALETA AZUL)
+  ========================================================== -->
+  <section id="letterPhaseScreen" class="fixed inset-0 z-30 hidden opacity-0 flex-col items-center justify-center px-4 sm:px-6 py-6 transition-all duration-1000">
+    
+    <!-- Contenedor del Sobre Cerrado / Animación 3D -->
+    <div id="envelopeContainer" class="w-full max-w-md flex flex-col items-center justify-center transition-all duration-700">
+      <div class="text-center mb-6 space-y-1.5">
+        <span class="inline-block px-3.5 py-1 rounded-full bg-sky-950/70 border border-sky-400/30 text-[11px] font-tech tracking-widest text-sky-300 uppercase shadow-[0_0_15px_rgba(56,189,248,0.2)]">
+          Mensaje Privado Desbloqueado
+        </span>
+        <p class="text-xs sm:text-sm text-blue-200/75 font-light">
+          Toca el sello luminoso para abrir la carta
+        </p>
+      </div>
+
+      <!-- Sobre Azul Medianoche Interactivo -->
+      <div id="envelopeBox" role="button" tabindex="0" aria-label="Abrir carta"
+        class="envelope-perspective relative w-full max-w-[360px] h-56 sm:h-64 cursor-pointer">
+        
+        <div class="envelope-card relative w-full h-full rounded-2xl overflow-hidden flex items-center justify-center">
+          
+          <!-- Líneas geométricas internas del sobre (pliegues inferiores y laterales) -->
+          <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 360 240" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="envelopeBorderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45" />
+                <stop offset="50%" stop-color="#3b82f6" stop-opacity="0.2" />
+                <stop offset="100%" stop-color="#0284c7" stop-opacity="0.45" />
+              </linearGradient>
+              <linearGradient id="bottomFoldGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+                <stop offset="0%" stop-color="#081226" stop-opacity="0.95" />
+                <stop offset="100%" stop-color="#0f2347" stop-opacity="0.6" />
+              </linearGradient>
+            </defs>
+            <!-- Pliegue izquierdo y derecho -->
+            <polygon points="0,0 180,130 0,240" fill="rgba(15, 23, 42, 0.55)" stroke="url(#envelopeBorderGrad)" stroke-width="1" />
+            <polygon points="360,0 180,130 360,240" fill="rgba(15, 23, 42, 0.55)" stroke="url(#envelopeBorderGrad)" stroke-width="1" />
+            <!-- Pliegue inferior -->
+            <polygon points="0,240 180,115 360,240" fill="url(#bottomFoldGrad)" stroke="url(#envelopeBorderGrad)" stroke-width="1.2" />
+          </svg>
+
+          <!-- Solapa Superior Animada en 3D -->
+          <div class="envelope-flap absolute top-0 left-0 w-full h-[58%] z-20 pointer-events-none">
+            <svg class="w-full h-full drop-shadow-[0_8px_15px_rgba(2,6,23,0.85)]" viewBox="0 0 360 140" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="flapGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#172554" />
+                  <stop offset="100%" stop-color="#0c1938" />
+                </linearGradient>
+              </defs>
+              <polygon points="0,0 360,0 180,136" fill="url(#flapGrad)" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.5" />
+            </svg>
+          </div>
+
+          <!-- Sello Luminoso Central Interactivo -->
+          <div id="waxSeal" class="relative z-30 w-16 h-16 rounded-full bg-gradient-to-br from-[#38bdf8] via-[#2563eb] to-[#1e3a8a] border border-sky-200/70 flex items-center justify-center wax-seal-pulse transition-transform duration-300">
+            <svg class="w-7 h-7 text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.85)]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+            </svg>
+          </div>
+
+          <!-- Detalle inferior sutil -->
+          <div class="absolute bottom-3 inset-x-0 text-center z-10 pointer-events-none">
+            <span class="text-[10px] font-tech tracking-[0.25em] text-sky-300/60 uppercase">
+              Acceso Concedido
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         CARTA DESPLEGADA (GLASSMORPHISM AZUL MARINO)
+    ========================================================== -->
+    <article id="letterPaper" class="hidden opacity-0 scale-95 translate-y-6 w-full max-w-xl max-h-[84dvh] letter-glass rounded-3xl p-6 sm:p-10 flex-col justify-between transition-all duration-700 ease-out">
+      
+      <!-- Cabecera decorativa de la carta -->
+      <div class="flex items-center justify-between border-b border-sky-400/20 pb-4 mb-4 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#38bdf8] shadow-[0_0_10px_#38bdf8]"></span>
+          <span class="font-tech text-xs tracking-widest text-sky-300/90 uppercase">
+            Bajo el Cielo Nocturno ✨
+          </span>
+        </div>
+        <span class="text-xs text-blue-200/70 font-light">
+          🏐 🥇 ✨
+        </span>
+      </div>
+
+      <!-- AQUÍ VA TU CANCIÓN: Sube tu archivo junto al HTML con el nombre "joji.mp3" -->
+      <audio id="bgMusicPlayer" loop preload="auto" src="joji.mp3"></audio>
+
+      <!-- =====================================================================
+           ZONA EDITABLE DEL TEXTO DE LA CARTA
+      ====================================================================== -->
+      <div class="letter-scroll overflow-y-auto pr-2 space-y-5 selectable-text text-blue-50/95">
+        
+        <!-- TÍTULO DE LA CARTA -->
+        <h2 id="letterHeading" class="font-letter text-2xl sm:text-3xl font-semibold italic text-sky-200 tracking-wide">
+          Para mi jugadora favorita... 🏐🥇✨
+        </h2>
+
+        <!-- CUERPO DE LA CARTA CON LETRAS INICIALES RESALTADAS Y EMOJIS -->
+        <div id="letterBody" class="font-letter text-lg sm:text-xl leading-relaxed text-slate-200/95 space-y-4 font-normal">
+          <p>
+            <span class="initial-letter">M</span>i Ñia Ñia, quiero que sepas que te adoro mucho y dar espacio a este día que es tu día ✨, eres mi jugadora favorita 🏐, eres la mejor 🥇, pese a que muchas personas quieran menospreciarte eres alguien increíble con habilidades excepcionales, sé que puedes tener días malos como días buenos y quiero que sepas que te apoyaré en cada uno de ellos mi niña hermosa ✨.
+          </p>
+          <p>
+            <span class="initial-letter">I</span>magino siempre o mejor dicho recuerdo cada partido tuyo donde destacas y juegas de manera sorprendente 🏐✨.
+          </p>
+          <p>
+            <span class="initial-letter">A</span>nhelo el que puedas ver desde mis ojos el cómo yo te veo, eres fascinante mi niña hermosa ✨.
+          </p>
+          <p>
+            <span class="initial-letter">M</span>uchas veces miro los videos que grabo para repetir el momento donde veo a mi Ñia Ñia el cómo juega 🏐, cómo resuelve, cómo se emociona, aunque sea una pequeña reacción lo noto jsjsjs ✨
+          </p>
+          <p>
+            <span class="initial-letter">O</span>bservo cada detallito tuyo al jugar 🏐, cada gesto de enojo o frustración, cada carita que pones cuando no te sale algo o el cómo agarras tus brazos cuando estás nerviosa o no sabes cómo actuar ✨.
+          </p>
+          <p>
+            <span class="initial-letter">R</span>ecuerda siempre lo increíble que eres 🥇, cada defensa, cada arme, cada remate 🏐 me tiene con los ojos brillosos y llenos de amor ✨, feliz día mi niña linda siempre tendrás a tu fan #1 maravillado por ti 🥇✨.
+          </p>
+        </div>
+
+        <!-- FIRMA DE LA CARTA -->
+        <div class="pt-4 border-t border-sky-400/15 flex flex-col items-end">
+          <p id="letterSignatureIntro" class="font-letter italic text-base sm:text-lg text-sky-300/80">
+            Con admiración y cariño ✨,
+          </p>
+          <p id="letterSignatureName" class="font-letter text-xl sm:text-2xl font-semibold text-sky-200 mt-0.5">
+            Tu Fan #1 🏐🥇
+          </p>
+        </div>
+
+      </div>
+      <!-- ================= FIN DE LA ZONA EDITABLE DE LA CARTA ================= -->
+
+      <!-- Controles inferiores discretos -->
+      <div class="pt-4 mt-4 border-t border-sky-400/20 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <button id="closeEnvelopeBtn"
+          class="px-4 py-2 rounded-xl bg-sky-950/70 hover:bg-sky-900/80 border border-sky-400/30 text-xs font-medium text-sky-200 transition cursor-pointer">
+          Guardar en el sobre
+        </button>
+        <button id="fullResetBtn"
+          class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-600/30 to-blue-600/30 hover:from-sky-500/40 hover:to-blue-500/40 border border-sky-400/35 text-xs font-medium text-sky-100 transition cursor-pointer">
+          Reiniciar experiencia
+        </button>
+      </div>
+    </article>
+
+  </section>
+
+  <script>
+    /**
+     * MOTOR DE AUDIO SINTETIZADO (WEB AUDIO API)
+     * Genera sonidos futuristas y suaves sin depender de archivos externos.
+     */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.lastTick = 0;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      playScanPulse(progress) {
+        if (!this.enabled) return;
+        const now = performance.now();
+        if (now - this.lastTick < 110) return;
+        this.lastTick = now;
+
+        this.init();
+        if (!this.ctx) return;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        const freq = 260 + (progress * 4.5);
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+
+        gain.gain.setValueAtTime(0.04, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.08);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.08);
+      }
+
+      // Acorde armónico de confirmación exitosa
+      playSuccess() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const startTime = this.ctx.currentTime + i * 0.07;
+          osc.frequency.setValueAtTime(freq, startTime);
+
+          gain.gain.setValueAtTime(0.07, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.45);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(startTime);
+          osc.stop(startTime + 0.45);
+        });
+      }
+
+      // Sonido etéreo al abrir el sobre en el cielo nocturno
+      playEnvelopeOpen() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const notes = [440, 554.37, 659.25, 880, 1108.73];
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          const startTime = this.ctx.currentTime + i * 0.09;
+          osc.frequency.setValueAtTime(freq, startTime);
+
+          gain.gain.setValueAtTime(0.055, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.9);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(startTime);
+          osc.stop(startTime + 0.9);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // Control del botón de silencio
+    const soundToggle = document.getElementById('soundToggle');
+    const iconSoundOn = document.getElementById('iconSoundOn');
+    const iconSoundOff = document.getElementById('iconSoundOff');
+
+    soundToggle.addEventListener('click', () => {
+      sound.enabled = !sound.enabled;
+      iconSoundOn.classList.toggle('hidden', !sound.enabled);
+      iconSoundOff.classList.toggle('hidden', sound.enabled);
+      if (sound.enabled) sound.init();
+    });
+
+    /**
+     * REFERENCIAS DOM - FASE 1 (ESCÁNER Y CARGA)
+     */
+    const bgPhase1 = document.getElementById('bgPhase1');
+    const bgPhase2 = document.getElementById('bgPhase2');
+    const fingerprintPad = document.getElementById('fingerprintPad');
+    const progressRing = document.getElementById('progressRing');
+    const scanPercent = document.getElementById('scanPercent');
+    const statusText = document.getElementById('statusText');
+    const scannerScreen = document.getElementById('scannerScreen');
+    const loadingScreen = document.getElementById('loadingScreen');
+    const fpPaths = document.querySelectorAll('.fp-path');
+
+    const loadTitle = document.getElementById('loadTitle');
+    const loadSubtitle = document.getElementById('loadSubtitle');
+    const loadPhaseLabel = document.getElementById('loadPhaseLabel');
+    const loadPercentText = document.getElementById('loadPercentText');
+    const loadProgressBar = document.getElementById('loadProgressBar');
+    const loadingSpinnerIcon = document.getElementById('loadingSpinnerIcon');
+    const loadingCompleteIcon = document.getElementById('loadingCompleteIcon');
+    const accessGrantedBox = document.getElementById('accessGrantedBox');
+
+    /**
+     * REFERENCIAS DOM - FASE 2 (CIELO NOCTURNO Y CARTA)
+     */
+    const letterPhaseScreen = document.getElementById('letterPhaseScreen');
+    const envelopeContainer = document.getElementById('envelopeContainer');
+    const envelopeBox = document.getElementById('envelopeBox');
+    const letterPaper = document.getElementById('letterPaper');
+    const closeEnvelopeBtn = document.getElementById('closeEnvelopeBtn');
+    const fullResetBtn = document.getElementById('fullResetBtn');
+
+    // Reproductor de música de fondo ("joji.mp3")
+    const bgMusicPlayer = document.getElementById('bgMusicPlayer');
+
+    function tryPlayMusic() {
+      if (!bgMusicPlayer) return;
+      const playPromise = bgMusicPlayer.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {});
+      }
+    }
+
+    // Perímetro del círculo SVG (2 * PI * 98)
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 98;
+    progressRing.style.strokeDasharray = RING_CIRCUMFERENCE;
+    progressRing.style.strokeDashoffset = RING_CIRCUMFERENCE;
+
+    // Inicializar longitudes de trazos de la huella
+    const pathLengths = [];
+    fpPaths.forEach((path) => {
+      const len = path.getTotalLength();
+      pathLengths.push(len);
+      path.style.strokeDasharray = len;
+      path.style.strokeDashoffset = len;
+    });
+
+    // Estados del escaneo
+    let scanProgress = 0;
+    let isHolding = false;
+    let autoScanActive = false;
+    let isCompleted = false;
+    let pressStartTime = 0;
+    let animFrameId = null;
+
+    function updateScannerUI(value) {
+      const clamped = Math.max(0, Math.min(100, value));
+      scanPercent.textContent = `${Math.floor(clamped)}%`;
+
+      const offset = RING_CIRCUMFERENCE - (clamped / 100) * RING_CIRCUMFERENCE;
+      progressRing.style.strokeDashoffset = offset;
+
+      fpPaths.forEach((path, index) => {
+        const len = pathLengths[index];
+        const pathProgress = Math.min(1, Math.max(0, (clamped / 100) * 1.15 - (index * 0.015)));
+        path.style.strokeDashoffset = len * (1 - pathProgress);
+      });
+
+      if (clamped === 0 && !isHolding && !autoScanActive) {
+        statusText.textContent = 'Coloca tu dedo o haz clic para escanear...';
+        statusText.className = 'text-sm sm:text-base font-medium text-pink-200 transition-colors duration-300';
+      } else if (clamped < 45) {
+        statusText.textContent = 'Escaneando patrón biométrico...';
+        statusText.className = 'text-sm sm:text-base font-semibold text-[#ff66b2] transition-colors duration-300';
+      } else if (clamped < 99) {
+        statusText.textContent = 'Verificando identidad...';
+        statusText.className = 'text-sm sm:text-base font-semibold text-[#c77dff] transition-colors duration-300';
+      } else {
+        statusText.textContent = 'IDENTIDAD VERIFICADA';
+        statusText.className = 'text-sm sm:text-base font-tech font-bold tracking-wider text-white drop-shadow-[0_0_10px_#ff2a85] transition-colors duration-300';
+      }
+    }
+
+    function scanLoop() {
+      if (isCompleted) return;
+
+      if (isHolding || autoScanActive) {
+        scanProgress += 1.05;
+        sound.playScanPulse(scanProgress);
+
+        if (scanProgress >= 100) {
+          scanProgress = 100;
+          updateScannerUI(100);
+          completeBiometricScan();
+          return;
+        }
+      } else if (scanProgress > 0) {
+        scanProgress -= 1.6;
+        if (scanProgress <= 0) {
+          scanProgress = 0;
+          fingerprintPad.classList.remove('scanning-anim', 'sensor-active');
+        }
+      }
+
+      updateScannerUI(scanProgress);
+
+      if (isHolding || autoScanActive || scanProgress > 0) {
+        animFrameId = requestAnimationFrame(scanLoop);
+      }
+    }
+
+    function startPress(e) {
+      if (e.type === 'touchstart') {
+        e.preventDefault();
+      }
+      if (isCompleted) return;
+
+      sound.init();
+      isHolding = true;
+      pressStartTime = performance.now();
+
+      fingerprintPad.classList.add('sensor-active', 'scanning-anim');
+
+      if (navigator.vibrate) {
+        navigator.vibrate(25);
+      }
+
+      cancelAnimationFrame(animFrameId);
+      animFrameId = requestAnimationFrame(scanLoop);
+    }
+
+    function endPress() {
+      if (isCompleted || !isHolding) return;
+      isHolding = false;
+      fingerprintPad.classList.remove('sensor-active');
+
+      const holdDuration = performance.now() - pressStartTime;
+
+      if (holdDuration < 320 && scanProgress > 0) {
+        autoScanActive = true;
+        fingerprintPad.classList.add('scanning-anim');
+      } else if (!autoScanActive) {
+        fingerprintPad.classList.remove('scanning-anim');
+      }
+    }
+
+    fingerprintPad.addEventListener('mousedown', startPress);
+    window.addEventListener('mouseup', endPress);
+    fingerprintPad.addEventListener('mouseleave', () => {
+      if (isHolding && !autoScanActive) endPress();
+    });
+
+    fingerprintPad.addEventListener('touchstart', startPress, { passive: false });
+    window.addEventListener('touchend', endPress);
+    window.addEventListener('touchcancel', endPress);
+    fingerprintPad.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    fingerprintPad.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && !isHolding && !isCompleted) {
+        e.preventDefault();
+        autoScanActive = true;
+        fingerprintPad.classList.add('sensor-active', 'scanning-anim');
+        animFrameId = requestAnimationFrame(scanLoop);
+      }
+    });
+
+    function completeBiometricScan() {
+      isCompleted = true;
+      isHolding = false;
+      autoScanActive = false;
+
+      fingerprintPad.classList.remove('sensor-active', 'scanning-anim');
+      fingerprintPad.classList.add('sensor-success');
+      sound.playSuccess();
+
+      if (navigator.vibrate) {
+        navigator.vibrate([40, 50, 80]);
+      }
+
+      setTimeout(() => {
+        scannerScreen.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+        
+        setTimeout(() => {
+          scannerScreen.classList.add('hidden');
+          startSystemLoadingScreen();
+        }, 550);
+      }, 750);
+    }
+
+    /**
+     * PANTALLA DE CARGA ESTILIZADA (ROSA / MORADO)
+     */
+    function startSystemLoadingScreen() {
+      loadingScreen.classList.remove('hidden');
+      loadingScreen.classList.add('flex');
+
+      void loadingScreen.offsetWidth;
+      loadingScreen.classList.remove('opacity-0');
+
+      let loadPercent = 0;
+      const loadingInterval = setInterval(() => {
+        const step = Math.random() * 4.5 + 1.8;
+        loadPercent = Math.min(100, loadPercent + step);
+        const rounded = Math.floor(loadPercent);
+
+        loadProgressBar.style.width = `${rounded}%`;
+        loadPercentText.textContent = `${rounded}%`;
+
+        if (rounded < 35) {
+          loadPhaseLabel.textContent = 'VERIFICANDO FIRMA';
+          loadSubtitle.textContent = 'Desencriptando credenciales biométricas...';
+        } else if (rounded < 75) {
+          loadPhaseLabel.textContent = 'SINCRONIZANDO NÚCLEO';
+          loadSubtitle.textContent = 'Estableciendo enlace seguro de usuario...';
+        } else if (rounded < 100) {
+          loadPhaseLabel.textContent = 'PREPARANDO ENTORNO';
+          loadSubtitle.textContent = 'Descifrando archivo confidencial...';
+        }
+
+        if (loadPercent >= 100) {
+          clearInterval(loadingInterval);
+          finishSystemLoading();
+        }
+      }, 65);
+    }
+
+    function finishSystemLoading() {
+      sound.playSuccess();
+      loadTitle.textContent = 'IDENTIDAD VERIFICADA';
+      loadSubtitle.textContent = 'Acceso concedido al archivo nocturno';
+      loadPhaseLabel.textContent = 'ESTADO: COMPLETADO';
+
+      loadingSpinnerIcon.classList.add('hidden');
+      loadingCompleteIcon.classList.remove('hidden');
+      setTimeout(() => {
+        loadingCompleteIcon.classList.remove('scale-0');
+        loadingCompleteIcon.classList.add('scale-100');
+      }, 50);
+
+      accessGrantedBox.classList.remove('hidden');
+      setTimeout(() => {
+        accessGrantedBox.classList.remove('opacity-0');
+      }, 100);
+
+      // Transición cinematográfica de 1.5s hacia la Fase 2 (Cielo Nocturno Azul)
+      setTimeout(() => {
+        transitionToNightSkyPhase();
+      }, 1250);
+    }
+
+    /**
+     * TRANSICIÓN CINEMATOGRÁFICA A FASE 2: CIELO NOCTURNO Y SOBRE
+     */
+    function transitionToNightSkyPhase() {
+      // 1. Ocultar pantalla de carga suavemente
+      loadingScreen.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+
+      // 2. Cambiar fondos y paleta de partículas de Rosa/Morado a Cielo Nocturno Azul
+      bgPhase1.classList.remove('opacity-100');
+      bgPhase1.classList.add('opacity-0');
+      bgPhase2.classList.remove('opacity-0');
+      bgPhase2.classList.add('opacity-100');
+
+      // Adaptar botón de sonido a paleta azul cian
+      soundToggle.classList.remove('bg-[#1a092b]/80', 'border-pink-500/30', 'text-pink-300');
+      soundToggle.classList.add('bg-[#0a192f]/80', 'border-sky-400/35', 'text-sky-300');
+
+      // Cambiar modo del motor de partículas al cielo estrellado
+      setCanvasMode('nightSky');
+
+      setTimeout(() => {
+        loadingScreen.classList.add('hidden');
+        loadingScreen.classList.remove('flex');
+
+        // Mostrar pantalla del sobre
+        letterPhaseScreen.classList.remove('hidden');
+        letterPhaseScreen.classList.add('flex');
+        void letterPhaseScreen.offsetWidth;
+        letterPhaseScreen.classList.remove('opacity-0');
+      }, 900);
+    }
+
+    /**
+     * INTERACCIÓN DEL SOBRE 3D Y DESPLIEGUE DE LA CARTA
+     */
+    let isEnvelopeOpen = false;
+
+    function openEnvelopeAndShowLetter() {
+      if (isEnvelopeOpen) return;
+      isEnvelopeOpen = true;
+
+      sound.playEnvelopeOpen();
+      if (navigator.vibrate) navigator.vibrate(30);
+
+      // Animar apertura de la solapa 3D
+      envelopeBox.classList.add('envelope-opened');
+
+      // Desvanecer el sobre y desplegar la carta de cristal azul marino
+      setTimeout(() => {
+        envelopeContainer.classList.add('opacity-0', 'scale-90', '-translate-y-4');
+        
+        setTimeout(() => {
+          envelopeContainer.classList.add('hidden');
+          letterPaper.classList.remove('hidden');
+          letterPaper.classList.add('flex');
+
+          void letterPaper.offsetWidth;
+          letterPaper.classList.remove('opacity-0', 'scale-95', 'translate-y-6');
+
+          // Intentar reproducir la canción automáticamente al abrir la carta
+          tryPlayMusic();
+        }, 450);
+      }, 650);
+    }
+
+    envelopeBox.addEventListener('click', openEnvelopeAndShowLetter);
+    envelopeBox.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openEnvelopeAndShowLetter();
+      }
+    });
+
+    // Botón para volver a guardar la carta en el sobre
+    closeEnvelopeBtn.addEventListener('click', () => {
+      letterPaper.classList.add('opacity-0', 'scale-95', 'translate-y-6');
+      if (bgMusicPlayer && !bgMusicPlayer.paused) {
+        bgMusicPlayer.pause();
+      }
+
+      setTimeout(() => {
+        letterPaper.classList.add('hidden');
+        letterPaper.classList.remove('flex');
+
+        isEnvelopeOpen = false;
+        envelopeBox.classList.remove('envelope-opened');
+        envelopeContainer.classList.remove('hidden');
+
+        void envelopeContainer.offsetWidth;
+        envelopeContainer.classList.remove('opacity-0', 'scale-90', '-translate-y-4');
+      }, 450);
+    });
+
+    // Botón para reiniciar toda la experiencia desde el escáner biométrico
+    fullResetBtn.addEventListener('click', () => {
+      letterPhaseScreen.classList.add('opacity-0');
+      if (bgMusicPlayer && !bgMusicPlayer.paused) {
+        bgMusicPlayer.pause();
+        bgMusicPlayer.currentTime = 0;
+      }
+
+      // Volver fondos a Fase 1
+      bgPhase2.classList.remove('opacity-100');
+      bgPhase2.classList.add('opacity-0');
+      bgPhase1.classList.remove('opacity-0');
+      bgPhase1.classList.add('opacity-100');
+
+      soundToggle.classList.remove('bg-[#0a192f]/80', 'border-sky-400/35', 'text-sky-300');
+      soundToggle.classList.add('bg-[#1a092b]/80', 'border-pink-500/30', 'text-pink-300');
+
+      setCanvasMode('neonPink');
+
+      setTimeout(() => {
+        letterPhaseScreen.classList.add('hidden');
+        letterPhaseScreen.classList.remove('flex');
+
+        // Resetear carta y sobre
+        isEnvelopeOpen = false;
+        envelopeBox.classList.remove('envelope-opened');
+        letterPaper.classList.add('hidden', 'opacity-0', 'scale-95', 'translate-y-6');
+        letterPaper.classList.remove('flex');
+        envelopeContainer.classList.remove('hidden', 'opacity-0', 'scale-90', '-translate-y-4');
+
+        // Resetear estados de pantalla de carga
+        loadingScreen.classList.remove('scale-95', 'pointer-events-none');
+        loadProgressBar.style.width = '0%';
+        loadPercentText.textContent = '0%';
+        loadTitle.textContent = 'INICIANDO SISTEMA';
+        loadSubtitle.textContent = 'Desencriptando credenciales biométricas...';
+        loadPhaseLabel.textContent = 'CARGANDO MÓDULOS';
+        loadingCompleteIcon.classList.add('hidden', 'scale-0');
+        loadingCompleteIcon.classList.remove('scale-100');
+        loadingSpinnerIcon.classList.remove('hidden');
+        accessGrantedBox.classList.add('hidden', 'opacity-0');
+
+        // Resetear estados del escáner
+        scanProgress = 0;
+        isHolding = false;
+        autoScanActive = false;
+        isCompleted = false;
+        fingerprintPad.classList.remove('sensor-success', 'sensor-active', 'scanning-anim');
+        updateScannerUI(0);
+
+        // Mostrar escáner nuevamente
+        scannerScreen.classList.remove('hidden');
+        void scannerScreen.offsetWidth;
+        scannerScreen.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
+      }, 700);
+    });
+
+    /**
+     * MOTOR DE CANVAS DUAL:
+     * - Modo 'neonPink': Partículas flotantes rosa y morado (Fase 1)
+     * - Modo 'nightSky': Cielo nocturno profundo con estrellas parpadeantes en capas
+     *   (parallax con ratón/giroscopio), nebulosas suaves y estrellas fugaces (Fase 2)
+     */
+    const canvas = document.getElementById('particleCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let canvasMode = 'neonPink'; // 'neonPink' | 'nightSky'
+    let neonParticles = [];
+    let stars = [];
+    let shootingStars = [];
+    let pointerOffset = { x: 0, y: 0 };
+    let targetOffset = { x: 0, y: 0 };
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      if (canvasMode === 'neonPink') {
+        createNeonParticles();
+      } else {
+        createNightSkyStars();
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // Parallax sutil con ratón
+    window.addEventListener('mousemove', (e) => {
+      const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+      const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+      targetOffset.x = nx * 24;
+      targetOffset.y = ny * 24;
+    });
+
+    // Parallax sutil con giroscopio en dispositivos móviles
+    window.addEventListener('deviceorientation', (e) => {
+      if (e.gamma !== null && e.beta !== null) {
+        const nx = Math.max(-1, Math.min(1, e.gamma / 35));
+        const ny = Math.max(-1, Math.min(1, (e.beta - 45) / 35));
+        targetOffset.x = nx * 22;
+        targetOffset.y = ny * 22;
+      }
+    });
+
+    const neonColors = ['#ff2a85', '#ff66b2', '#9d4edd', '#c77dff'];
+
+    function createNeonParticles() {
+      neonParticles = [];
+      const count = Math.min(45, Math.floor((canvas.width * canvas.height) / 18000));
+      for (let i = 0; i < count; i++) {
+        neonParticles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          radius: Math.random() * 2.2 + 0.8,
+          color: neonColors[Math.floor(Math.random() * neonColors.length)],
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: -Math.random() * 0.45 - 0.15,
+          alpha: Math.random() * 0.6 + 0.2
+        });
+      }
+    }
+
+    const starColors = ['#ffffff', '#e0f2fe', '#bae6fd', '#7dd3fc', '#93c5fd'];
+
+    function createNightSkyStars() {
+      stars = [];
+      shootingStars = [];
+      // Cientos de estrellas distribuidas en 3 profundidades para efecto parallax
+      const starCount = Math.min(240, Math.floor((canvas.width * canvas.height) / 4800));
+      for (let i = 0; i < starCount; i++) {
+        const depth = Math.random(); // 0 (lejana) a 1 (cercana)
+        stars.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          radius: depth * 1.65 + 0.4,
+          depth: depth,
+          color: starColors[Math.floor(Math.random() * starColors.length)],
+          baseAlpha: depth * 0.65 + 0.25,
+          twinkleSpeed: Math.random() * 0.025 + 0.008,
+          twinklePhase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function spawnShootingStar() {
+      const startX = Math.random() * canvas.width * 0.85;
+      const startY = Math.random() * canvas.height * 0.4;
+      const angle = (Math.PI / 6) + (Math.random() * 0.25); // Diagonal descendente elegante
+      const speed = Math.random() * 7 + 9;
+      shootingStars.push({
+        x: startX,
+        y: startY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        length: Math.random() * 90 + 70,
+        alpha: 1,
+        decay: Math.random() * 0.015 + 0.012
+      });
+    }
+
+    function setCanvasMode(mode) {
+      canvasMode = mode;
+      if (mode === 'neonPink') {
+        createNeonParticles();
+      } else {
+        createNightSkyStars();
+      }
+    }
+
+    function animateCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (canvasMode === 'neonPink') {
+        neonParticles.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.y < -10) {
+            p.y = canvas.height + 10;
+            p.x = Math.random() * canvas.width;
+          }
+          if (p.x < -10) p.x = canvas.width + 10;
+          if (p.x > canvas.width + 10) p.x = -10;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = p.alpha;
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = p.color;
+          ctx.fill();
+        });
+      } else {
+        // Interpolación suave del parallax
+        pointerOffset.x += (targetOffset.x - pointerOffset.x) * 0.05;
+        pointerOffset.y += (targetOffset.y - pointerOffset.y) * 0.05;
+
+        // Nebulosas azules atmosféricas muy sutiles
+        const neb1 = ctx.createRadialGradient(
+          canvas.width * 0.25 + pointerOffset.x * 0.3,
+          canvas.height * 0.3 + pointerOffset.y * 0.3,
+          10,
+          canvas.width * 0.25,
+          canvas.height * 0.3,
+          canvas.width * 0.45
+        );
+        neb1.addColorStop(0, 'rgba(37, 99, 235, 0.07)');
+        neb1.addColorStop(1, 'rgba(2, 6, 23, 0)');
+        ctx.fillStyle = neb1;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const neb2 = ctx.createRadialGradient(
+          canvas.width * 0.78 - pointerOffset.x * 0.25,
+          canvas.height * 0.72 - pointerOffset.y * 0.25,
+          10,
+          canvas.width * 0.78,
+          canvas.height * 0.72,
+          canvas.width * 0.4
+        );
+        neb2.addColorStop(0, 'rgba(56, 189, 248, 0.06)');
+        neb2.addColorStop(1, 'rgba(2, 6, 23, 0)');
+        ctx.fillStyle = neb2;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Dibujar estrellas con parpadeo y parallax
+        stars.forEach((s) => {
+          s.twinklePhase += s.twinkleSpeed;
+          const twinkle = Math.sin(s.twinklePhase) * 0.35 + 0.65;
+          const alpha = Math.max(0.1, Math.min(1, s.baseAlpha * twinkle));
+
+          const px = (s.x + pointerOffset.x * s.depth + canvas.width) % canvas.width;
+          const py = (s.y + pointerOffset.y * s.depth + canvas.height) % canvas.height;
+
+          ctx.beginPath();
+          ctx.arc(px, py, s.radius, 0, Math.PI * 2);
+          ctx.fillStyle = s.color;
+          ctx.globalAlpha = alpha;
+
+          if (s.depth > 0.72) {
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = '#38bdf8';
+          } else {
+            ctx.shadowBlur = 0;
+          }
+          ctx.fill();
+        });
+
+        // Probabilidad ocasional de estrella fugaz (tranquilo pero intenso)
+        if (Math.random() < 0.008 && shootingStars.length < 2) {
+          spawnShootingStar();
+        }
+
+        // Dibujar y actualizar estrellas fugaces
+        for (let i = shootingStars.length - 1; i >= 0; i--) {
+          const ss = shootingStars[i];
+          ss.x += ss.vx;
+          ss.y += ss.vy;
+          ss.alpha -= ss.decay;
+
+          if (ss.alpha <= 0) {
+            shootingStars.splice(i, 1);
+            continue;
+          }
+
+          const tailX = ss.x - (ss.vx / 12) * ss.length;
+          const tailY = ss.y - (ss.vy / 12) * ss.length;
+
+          const grad = ctx.createLinearGradient(ss.x, ss.y, tailX, tailY);
+          grad.addColorStop(0, `rgba(224, 242, 254, ${ss.alpha})`);
+          grad.addColorStop(0.4, `rgba(56, 189, 248, ${ss.alpha * 0.6})`);
+          grad.addColorStop(1, 'rgba(30, 58, 138, 0)');
+
+          ctx.beginPath();
+          ctx.moveTo(ss.x, ss.y);
+          ctx.lineTo(tailX, tailY);
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2;
+          ctx.lineCap = 'round';
+          ctx.globalAlpha = ss.alpha;
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = '#38bdf8';
+          ctx.stroke();
+        }
+      }
+
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      requestAnimationFrame(animateCanvas);
+    }
+
+    window.onload = function () {
+      resizeCanvas();
+      animateCanvas();
+    };
+  </script>
+</body>
+</html>
